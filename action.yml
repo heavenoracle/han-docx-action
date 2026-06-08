@@ -1,0 +1,62 @@
+name: Han DOCX Lint
+description: Check Chinese academic DOCX files and produce a JSON report
+author: heavenoracle
+
+branding:
+  icon: file-text
+  color: blue
+
+inputs:
+  paths:
+    description: Newline-separated files, directories, or glob patterns
+    required: false
+    default: "."
+  config:
+    description: Path to a han-docx-lint JSON profile
+    required: false
+    default: ""
+  lint-ref:
+    description: Git ref of heavenoracle/han-docx-lint to install
+    required: false
+    default: "main"
+  report:
+    description: JSON report output path
+    required: false
+    default: "han-docx-report.json"
+
+outputs:
+  report:
+    description: Path to the generated JSON report
+    value: ${{ steps.lint.outputs.report }}
+  files:
+    description: Number of DOCX files checked
+    value: ${{ steps.lint.outputs.files }}
+  errors:
+    description: Number of error findings
+    value: ${{ steps.lint.outputs.errors }}
+  warnings:
+    description: Number of warning findings
+    value: ${{ steps.lint.outputs.warnings }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install han-docx-lint
+      shell: bash
+      run: python -m pip install "git+https://github.com/heavenoracle/han-docx-lint.git@${{ inputs.lint-ref }}"
+    - id: lint
+      name: Check DOCX files
+      shell: bash
+      env:
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_REPORT: ${{ inputs.report }}
+      run: python "${{ github.action_path }}/runner.py"
+    - name: Upload JSON report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: han-docx-report
+        path: ${{ inputs.report }}
+        if-no-files-found: warn
+
