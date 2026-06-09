@@ -63,6 +63,20 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(1, payload["summary"]["files"])
         self.assertEqual(1, payload["summary"]["warnings"])
 
+    def test_fail_on_empty(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / "report.json"
+            env = {
+                "INPUT_PATHS": str(Path(directory) / "missing"),
+                "INPUT_REPORT": str(report),
+                "INPUT_CONFIG": "",
+                "INPUT_FAIL_ON_EMPTY": "true",
+            }
+            with mock.patch.dict(os.environ, env, clear=False):
+                status = runner.main()
+
+        self.assertEqual(1, status)
+
 
 if __name__ == "__main__":
     unittest.main()

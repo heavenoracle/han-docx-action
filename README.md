@@ -49,14 +49,18 @@ the check; warnings and informational findings remain visible in the report.
 | --- | --- | --- |
 | `paths` | `.` | Newline-separated files, directories, or glob patterns |
 | `config` | empty | Path to a version 1 JSON rules profile |
-| `lint-ref` | `main` | `han-docx-lint` Git ref to install |
+| `lint-ref` | `v0.3.0` | Pinned `han-docx-lint` Git ref to install |
+| `fail-on-empty` | `false` | Fail when no DOCX files match `paths` |
 | `report` | `han-docx-report.json` | Aggregate JSON report path |
 
 ## Outputs
 
 `report`, `files`, `errors`, and `warnings`.
 
+The action writes a GitHub Step Summary and emits annotations for error and
+warning findings. Set `lint-ref: main` explicitly only when testing unreleased
+checking-engine changes.
+
 ## License
 
 MIT
-

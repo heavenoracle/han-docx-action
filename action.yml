@@ -18,7 +18,11 @@ inputs:
   lint-ref:
     description: Git ref of heavenoracle/han-docx-lint to install
     required: false
-    default: "main"
+    default: "v0.3.0"
+  fail-on-empty:
+    description: Fail when no DOCX files match paths
+    required: false
+    default: "false"
   report:
     description: JSON report output path
     required: false
@@ -51,6 +55,7 @@ runs:
         INPUT_PATHS: ${{ inputs.paths }}
         INPUT_CONFIG: ${{ inputs.config }}
         INPUT_REPORT: ${{ inputs.report }}
+        INPUT_FAIL_ON_EMPTY: ${{ inputs.fail-on-empty }}
       run: python "${{ github.action_path }}/runner.py"
     - name: Upload JSON report
       if: always()
@@ -59,4 +64,3 @@ runs:
         name: han-docx-report
         path: ${{ inputs.report }}
         if-no-files-found: warn
-

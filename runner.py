@@ -56,16 +56,61 @@ def output(name: str, value: object) -> None:
             stream.write(f"{name}={value}\n")
 
 
+def annotate(report: dict[str, object]) -> None:
+    file = str(report.get("file", ""))
+    for finding in report.get("findings", []):
+        if not isinstance(finding, dict):
+            continue
+        severity = finding.get("severity")
+        command = "error" if severity == "error" else "warning"
+        if severity not in {"error", "warning"}:
+            continue
+        title = str(finding.get("rule", "han-docx-lint"))
+        part = finding.get("part")
+        paragraph = finding.get("paragraph")
+        location = " ".join(
+            value
+            for value in (
+                str(part) if part else "",
+                f"paragraph {paragraph}" if paragraph else "",
+            )
+            if value
+        )
+        message = str(finding.get("message", "Finding"))
+        if location:
+            message = f"{message} ({location})"
+        safe_message = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print(f"::{command} file={file},title={title}::{safe_message}")
+
+
+def write_summary(payload: dict[str, object]) -> None:
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary_path:
+        return
+    summary = payload["summary"]
+    lines = [
+        "## Han DOCX Lint",
+        "",
+        "| Files | Findings | Errors | Warnings |",
+        "| ---: | ---: | ---: | ---: |",
+        f"| {summary['files']} | {summary['findings']} | {summary['errors']} | {summary['warnings']} |",
+        "",
+    ]
+    Path(summary_path).write_text("\n".join(lines), encoding="utf-8")
+
+
 def main() -> int:
     files = discover(os.environ.get("INPUT_PATHS", "."))
     config = os.environ.get("INPUT_CONFIG", "")
     report_path = Path(os.environ.get("INPUT_REPORT", "han-docx-report.json"))
+    fail_on_empty = os.environ.get("INPUT_FAIL_ON_EMPTY", "false").lower() == "true"
     reports: list[dict[str, object]] = []
     exit_code = 0
 
     for path in files:
         report, status = check(path, config)
         reports.append(report)
+        annotate(report)
         exit_code = max(exit_code, status)
 
     findings = [
@@ -87,6 +132,7 @@ def main() -> int:
     }
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_summary(payload)
 
     print(
         f"Checked {len(files)} DOCX file(s): "
@@ -96,6 +142,10 @@ def main() -> int:
     output("files", len(files))
     output("errors", errors)
     output("warnings", warnings)
+    if not files:
+        print("::warning title=han-docx-action::No DOCX files matched the configured paths.")
+        if fail_on_empty:
+            return 1
     return exit_code
 
 
